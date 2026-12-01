@@ -22,6 +22,11 @@ only one, and it is the only path that needs a GCP project.
     python scripts/verify_provenance.py --date 2018-03-22  # a specific day
     python scripts/verify_provenance.py --events-only
     python scripts/verify_provenance.py --prices-only
+    # the full corpus:
+    python scripts/verify_provenance.py --events data/full/events.jsonl --prices data/full/prices.jsonl
+
+The events file is streamed and only the sampled days are kept: the full corpus is
+14 GB, and grouping all of it by day in memory (as this script used to) does not fit.
 
 Exit status is 0 only if every comparison matched, so this is usable as a
 pre-demo gate or a CI step.
@@ -35,6 +40,7 @@ import io
 import json
 import pathlib
 import random
+import re
 import sys
 import urllib.parse
 import urllib.request
@@ -57,17 +63,29 @@ DEFAULT_SYMBOLS = ["^GSPC", "AAPL", "XLE", "CL=F"]
 
 
 # ── GDELT ────────────────────────────────────────────────────────────
-def load_local_events() -> dict[str, list[dict]]:
-    """Group local event records by the day-file they were pulled from."""
-    by_day: dict[str, list[dict]] = collections.defaultdict(list)
-    with EVENTS_JSONL.open(encoding="utf-8") as fh:
+PULL_DATE = re.compile(r'"_pullDate"\s*:\s*"(\d{4}-\d{2}-\d{2})"')
+
+
+def local_days(path: pathlib.Path) -> list[str]:
+    """Every pull-day in the file, read without parsing each record."""
+    days: set[str] = set()
+    with path.open(encoding="utf-8") as fh:
         for line in fh:
-            if not line.strip():
-                continue
-            rec = json.loads(line)
-            day = rec.get("_pullDate")
-            if day:
-                by_day[day].append(rec)
+            m = PULL_DATE.search(line)
+            if m:
+                days.add(m.group(1))
+    return sorted(days)
+
+
+def load_local_events(path: pathlib.Path, days: list[str]) -> dict[str, list[dict]]:
+    """The records pulled on `days`, grouped by day. Streams; keeps nothing else."""
+    want = set(days)
+    by_day: dict[str, list[dict]] = collections.defaultdict(list)
+    with path.open(encoding="utf-8") as fh:
+        for line in fh:
+            m = PULL_DATE.search(line)
+            if m and m.group(1) in want:
+                by_day[m.group(1)].append(json.loads(line))
     return by_day
 
 
@@ -109,11 +127,11 @@ def _field_matches(local_value, official: str) -> bool:
     return str(local_value).strip() == official
 
 
-def verify_events(days: list[str]) -> tuple[bool, list[str]]:
+def verify_events(days: list[str], path: pathlib.Path = EVENTS_JSONL) -> tuple[bool, list[str]]:
     report: list[str] = []
-    by_day = load_local_events()
-    report.append(f"local corpus: {sum(len(v) for v in by_day.values()):,} events "
-                  f"across {len(by_day)} pull-days")
+    by_day = load_local_events(path, days)
+    report.append(f"local corpus {path.relative_to(REPO) if path.is_relative_to(REPO) else path}: "
+                  f"{sum(len(v) for v in by_day.values()):,} events on the {len(days)} sampled days")
     ok_overall = True
 
     for day in days:
@@ -164,9 +182,9 @@ def verify_events(days: list[str]) -> tuple[bool, list[str]]:
 
 
 # ── Prices ───────────────────────────────────────────────────────────
-def load_local_prices() -> dict[str, dict[str, float]]:
+def load_local_prices(path: pathlib.Path = PRICES_JSONL) -> dict[str, dict[str, float]]:
     by_sym: dict[str, dict[str, float]] = collections.defaultdict(dict)
-    with PRICES_JSONL.open(encoding="utf-8") as fh:
+    with path.open(encoding="utf-8") as fh:
         for line in fh:
             if not line.strip():
                 continue
@@ -196,9 +214,10 @@ def fetch_official_closes(symbol: str, start: str, end: str,
     return out
 
 
-def verify_prices(symbols: list[str], start: str, end: str) -> tuple[bool, list[str]]:
+def verify_prices(symbols: list[str], start: str, end: str,
+                  path: pathlib.Path = PRICES_JSONL) -> tuple[bool, list[str]]:
     report: list[str] = []
-    local = load_local_prices()
+    local = load_local_prices(path)
     report.append(f"local corpus: {sum(len(v) for v in local.values()):,} bars "
                   f"across {len(local)} symbols")
     ok_overall = True
@@ -257,6 +276,10 @@ def main() -> int:
     ap.add_argument("--price-end", default="2016-02-01")
     ap.add_argument("--events-only", action="store_true")
     ap.add_argument("--prices-only", action="store_true")
+    ap.add_argument("--events", type=pathlib.Path, default=EVENTS_JSONL,
+                    help="events JSONL to check (default data/events.jsonl)")
+    ap.add_argument("--prices", type=pathlib.Path, default=PRICES_JSONL,
+                    help="prices JSONL to check (default data/prices.jsonl)")
     ap.add_argument("--seed", type=int, default=0,
                     help="seed for day sampling, so a run is reproducible")
     args = ap.parse_args()
@@ -267,29 +290,29 @@ def main() -> int:
     print("=" * 72)
 
     if not args.prices_only:
-        if not EVENTS_JSONL.exists():
-            print(f"\nGDELT events: SKIP — {EVENTS_JSONL} not present")
+        if not args.events.exists():
+            print(f"\nGDELT events: SKIP — {args.events} not present")
         else:
             if args.date:
                 days = args.date
             else:
-                available = sorted(load_local_events())
+                available = local_days(args.events)
                 rng = random.Random(args.seed)
                 days = sorted(rng.sample(available, min(args.days, len(available))))
             print(f"\nGDELT events  →  {EVENTS_URL.format(ymd='<YYYYMMDD>')}")
-            ok, report = verify_events(days)
+            ok, report = verify_events(days, args.events)
             print("\n".join(report))
             if not ok:
                 failures.append("events")
 
     if not args.events_only:
-        if not PRICES_JSONL.exists():
-            print(f"\nMarket prices: SKIP — {PRICES_JSONL} not present")
+        if not args.prices.exists():
+            print(f"\nMarket prices: SKIP — {args.prices} not present")
         else:
             print("\nMarket prices  →  Yahoo Finance chart endpoint")
             ok, report = verify_prices(
                 [s.strip() for s in args.symbols.split(",") if s.strip()],
-                args.price_start, args.price_end)
+                args.price_start, args.price_end, args.prices)
             print("\n".join(report))
             if not ok:
                 failures.append("prices")
