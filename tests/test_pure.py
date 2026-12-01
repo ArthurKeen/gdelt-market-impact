@@ -420,6 +420,36 @@ def test_portwatch_maps_our_chokepoints_to_stable_imf_ids():
     assert doc["_key"] == "hormuz" and CAPACITY_NOTE in doc["capacityNote"]
 
 
+def test_cape_path_only_on_a_reroute_day():
+    """The Cape's region box catches South African coastal events, which say
+    nothing about shipping: on 2020-03-09 the Cape was drawn as a supply path for
+    no reason. It must need BOTH the Red Sea down and the Cape up; either alone
+    has false alarms in the real history (Cape early 2020, Suez blockage 2021)."""
+    sys.path.insert(0, str(REPO / "app"))
+    from traffic import CAPE, RED_SEA, gate_cape, reroute
+    dates = [f"2022-12-{d:02d}" for d in range(25, 32)] + [f"2024-01-{d:02d}" for d in range(1, 8)]
+
+    def doc(key, normal, now):
+        return {"_key": key, "dates": dates, "nTotal": [normal] * 7 + [now] * 7}
+
+    def paths_for(red_now, cape_now):
+        docs = [doc(RED_SEA, 60, red_now), doc(CAPE, 50, cape_now)]
+        run = lambda aql, **binds: [d for d in docs if d["_key"] in binds["keys"]]
+        paths = [{"chokepoint": "Hormuz", "chokepointKey": "hormuz"},
+                 {"chokepoint": "Cape", "chokepointKey": CAPE}]
+        return [p["chokepointKey"] for p in gate_cape(run, "2024-01-07", paths)], run
+
+    assert paths_for(30, 95)[0] == ["hormuz", CAPE]            # Red Sea 50%, Cape 190%
+    assert paths_for(30, 50)[0] == ["hormuz"]                  # Red Sea down only
+    assert paths_for(60, 95)[0] == ["hormuz"]                  # Cape up only
+    _, run = paths_for(45, 62.5)                               # exactly on both bars
+    assert reroute({d["_key"]: d for d in run("", keys=[RED_SEA, CAPE])}, "2024-01-07")["reroute"]
+    # No traffic data, or a day before the series: the Cape path is dropped.
+    assert [p["chokepointKey"] for p in gate_cape(lambda aql, **b: [], "2024-01-07",
+            [{"chokepointKey": CAPE}])] == []
+    assert reroute({RED_SEA: doc(RED_SEA, 60, 30), CAPE: doc(CAPE, 50, 95)}, "2018-01-01") is None
+
+
 def test_portwatch_reports_a_day_it_could_not_fetch():
     """The first full pull skipped Bab el-Mandeb 2021-08-16 after repeated
     failures and still reported success; the source has that day. A skipped

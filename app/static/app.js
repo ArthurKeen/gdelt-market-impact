@@ -618,7 +618,11 @@ function renderPaths(paths) {
       }).join('');
     const transit = p.transits.length
       ? `<ul>${p.transits.map((x) => `<li>${esc(x.name)} ${esc(ROLE[x.role] || x.role)}</li>`).join('')}</ul>` : '';
-    return `<h3>${esc(p.chokepoint)}</h3>${goods}${transit}`;
+    // The Cape is only listed on a reroute day; say what made it one.
+    const why = p.reroute
+      ? `<p class="foot">Shown because ships are avoiding the Red Sea: over the past week Bab el-Mandeb carried ${Math.round(p.reroute.redSea * 100)}% of its 2019–2022 normal traffic and the Cape ${Math.round(p.reroute.cape * 100)}% (IMF PortWatch).</p>`
+      : '';
+    return `<h3>${esc(p.chokepoint)}</h3>${why}${goods}${transit}`;
   }).join('');
 }
 

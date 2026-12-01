@@ -74,7 +74,7 @@ TARIFF_EPISODES = [
     {"d": "2019-12-13", "label": "Phase One deal announced"},
 ]
 
-APP_VERSION = "1.9.0"
+APP_VERSION = "1.9.1"
 
 app = FastAPI(title="GDELT what-if", docs_url=None, redoc_url=None)
 _db = None
@@ -371,8 +371,9 @@ def event(q: SingleEvent):
             # answer, never in it — see EXPOSURE in scripts/market_data_pull.py.
             "exposure": M.day_rows(M.load(run, "exposure"), q.date, q.horizon,
                                    w["from"], w["to"]),
-            # Why those markets: chokepoint -> good -> who depends on it.
-            "paths": (paths := X.day_paths(run, q.date)),
+            # Why those markets: chokepoint -> good -> who depends on it. The
+            # Cape path only on a reroute day (see traffic.gate_cape).
+            "paths": (paths := T.gate_cape(run, q.date, X.day_paths(run, q.date))),
             # Ships through those chokepoints that day. Beside the paths, not
             # in the verdict. Empty when PortWatch was never loaded.
             "traffic": T.day_traffic(
