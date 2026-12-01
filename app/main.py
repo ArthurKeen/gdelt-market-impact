@@ -74,7 +74,7 @@ TARIFF_EPISODES = [
     {"d": "2019-12-13", "label": "Phase One deal announced"},
 ]
 
-APP_VERSION = "1.9.1"
+APP_VERSION = "1.9.2"
 
 app = FastAPI(title="GDELT what-if", docs_url=None, redoc_url=None)
 _db = None

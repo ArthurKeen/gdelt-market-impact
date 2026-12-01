@@ -247,6 +247,11 @@ a:hover{color:var(--ink)}
 .paths{padding:.5rem .85rem .2rem;font-size:.84rem;line-height:1.5}
 .paths h3{margin:.5rem 0 .2rem;font-size:.8rem;font-weight:700}
 .paths h3 .dim{font-weight:500}
+/* The ships table sits under the paths: same heading size, and its summary on a
+   line of its own rather than running on from the title. */
+#trafficBlock h3{margin:.7rem .85rem .3rem;font-size:.8rem;font-weight:700}
+#trafficBlock h3 .sub{display:block;margin-top:.15rem;font-weight:500;font-size:.74rem;
+  font-family:var(--mono);color:var(--faint)}
 .paths ul{margin:0 0 .4rem;padding-left:1.1rem}
 .paths li{margin:.15rem 0}
 .paths .src{font-size:.72rem;color:var(--faint);margin-left:.3rem}

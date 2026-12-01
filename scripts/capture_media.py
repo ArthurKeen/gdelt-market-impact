@@ -21,7 +21,8 @@ Writes to docs/img/article/:
   walkthrough.mp4      ~70 s: the four demo questions, then the 2026 day (needs ffmpeg)
 
 With --medium, writes to docs/img/article/medium/ instead: the same five stories
-cropped for an article column. A full-page capture is up to 2.3x taller than wide,
+cropped for an article column, plus medium-ships.png (the Abqaiq day's ship counts
+through Hormuz and Bab el-Mandeb, from IMF PortWatch). A full-page capture is up to 2.3x taller than wide,
 and a blog column shrinks it to ~700 px across, where the text is unreadable. Each
 of these is a full-width crop from the top of the page to the panel that carries
 the story, with unrelated panels hidden, so it stays legible at column width.
@@ -36,6 +37,7 @@ import subprocess
 import tempfile
 
 REPO = pathlib.Path(__file__).resolve().parent.parent
+ONLY: set[str] = set()     # --only: write just these files (others are left as they are)
 TANKERS = "2026-10-22"
 
 
@@ -117,6 +119,8 @@ async def class_view_bottom(page) -> float:
 
 async def crop(page, out: pathlib.Path, name: str, bottom: float, top: float = 0,
                x: float = 0, width: float | None = None, pad: float = 16) -> None:
+    if ONLY and name not in ONLY:
+        return
     width = width or await page.evaluate("document.documentElement.clientWidth")
     await page.screenshot(path=str(out / name), full_page=True,
                           clip={"x": x, "y": top, "width": width, "height": bottom - top + pad})
@@ -152,6 +156,11 @@ async def medium(browser, base: str, out: pathlib.Path) -> None:
         return null; }""")
     await crop(page, out, "medium-supply-paths.png", stop or (box["y"] + scroll + box["height"]),
                top=box["y"] + scroll, x=box["x"], width=box["width"], pad=10)
+    # Ships through those chokepoints that day: tanker traffic barely moved.
+    ships = await page.locator("#trafficBlock").bounding_box()
+    if ships:
+        await crop(page, out, "medium-ships.png", ships["y"] + scroll + ships["height"],
+                   top=ships["y"] + scroll - 8, x=box["x"], width=box["width"], pad=0)
     # Plain English: the question, how it was read, and the verdict.
     await page.goto(base)
     await settle(page)
@@ -224,7 +233,11 @@ def main() -> int:
     ap.add_argument("--no-video", action="store_true")
     ap.add_argument("--medium", action="store_true",
                     help="article-column crops into <out>/medium/ instead")
-    asyncio.run(main_async(ap.parse_args()))
+    ap.add_argument("--only", default="",
+                    help="comma-separated file names to write (e.g. medium-ships.png)")
+    args = ap.parse_args()
+    ONLY.update(n.strip() for n in args.only.split(",") if n.strip())
+    asyncio.run(main_async(args))
     return 0
 
 

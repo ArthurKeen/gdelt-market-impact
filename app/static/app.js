@@ -635,8 +635,9 @@ function renderTraffic(rows) {
   block.style.display = '';
   const day = rows.map((r) => `${r.portname || r.chokepoint}: ${r.nTanker} tankers`).join(' · ');
   $('trafficSub').textContent = day;
-  $('trafficRows').innerHTML = rows.flatMap((r) => (r.nearby || []).map((n) => `<tr>
-      <td>${n.date === r.on ? esc(r.portname || r.chokepoint) : ''}</td>
+  // The chokepoint's name heads its group of days; the asked-about day is bold.
+  $('trafficRows').innerHTML = rows.flatMap((r) => (r.nearby || []).map((n, j) => `<tr>
+      <td>${j === 0 ? esc(r.portname || r.chokepoint) : ''}</td>
       <td${n.date === r.on ? ' style="font-weight:650"' : ''}>${esc(n.date)}</td>
       <td class="num">${n.nTanker == null ? '—' : n.nTanker}</td>
       <td class="num">${n.nTotal == null ? '—' : n.nTotal}</td></tr>`)).join('');
@@ -644,8 +645,10 @@ function renderTraffic(rows) {
   const src = note.sourceUrl
     ? `<a href="${esc(note.sourceUrl)}" target="_blank" rel="noopener">${esc(note.source || 'IMF PortWatch')}</a>`
     : 'IMF PortWatch';
-  $('trafficNote').innerHTML = `Daily transits from ${src}. A tanker count is ships, not barrels. `
-    + `${esc(note.capacityNote || 'Tonnage is PortWatch\'s estimate from each ship\'s draft and size, not a measured cargo.')}`;
+  // Counts only: the table shows no tonnage, so its caveat (capacityNote) stays in
+  // the data, where a consumer that shows tonnage will find it.
+  $('trafficNote').innerHTML = `Daily transits from ${src}, tracked by satellite. `
+    + 'A tanker count is ships, not barrels, and the same ship is not counted twice within 48 hours.';
 }
 
 // The portfolio panel. One day is a measurement; past analogs are a range, and a
