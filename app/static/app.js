@@ -622,6 +622,28 @@ function renderPaths(paths) {
   }).join('');
 }
 
+// PortWatch counts for the chokepoints the paths already named. Ship counts,
+// not a price, and not in the verdict.
+function renderTraffic(rows) {
+  const block = $('trafficBlock');
+  if (!block) return;
+  if (!rows || !rows.length) { block.style.display = 'none'; return; }
+  block.style.display = '';
+  const day = rows.map((r) => `${r.portname || r.chokepoint}: ${r.nTanker} tankers`).join(' · ');
+  $('trafficSub').textContent = day;
+  $('trafficRows').innerHTML = rows.flatMap((r) => (r.nearby || []).map((n) => `<tr>
+      <td>${n.date === r.on ? esc(r.portname || r.chokepoint) : ''}</td>
+      <td${n.date === r.on ? ' style="font-weight:650"' : ''}>${esc(n.date)}</td>
+      <td class="num">${n.nTanker == null ? '—' : n.nTanker}</td>
+      <td class="num">${n.nTotal == null ? '—' : n.nTotal}</td></tr>`)).join('');
+  const note = rows[0];
+  const src = note.sourceUrl
+    ? `<a href="${esc(note.sourceUrl)}" target="_blank" rel="noopener">${esc(note.source || 'IMF PortWatch')}</a>`
+    : 'IMF PortWatch';
+  $('trafficNote').innerHTML = `Daily transits from ${src}. A tanker count is ships, not barrels. `
+    + `${esc(note.capacityNote || 'Tonnage is PortWatch\'s estimate from each ship\'s draft and size, not a measured cargo.')}`;
+}
+
 // The portfolio panel. One day is a measurement; past analogs are a range, and a
 // range over a class the verdict calls noise is what ordinary stretches look like,
 // not a forecast — so the caveat is tied to the verdict, not left to the reader.
@@ -876,6 +898,7 @@ async function askEvent(ev) {
     renderMacro(d.macro);
     renderExposure(d.exposure, d.rows);
     renderPaths(d.paths);
+    renderTraffic(d.traffic);
     drawEventGraph(d.graph);
   } finally {
     btn.disabled = false; btn.textContent = 'Ask';

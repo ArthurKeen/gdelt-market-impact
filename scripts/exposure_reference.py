@@ -31,10 +31,17 @@ FERT = ("Fertilizer Daily / NDSU, ICC and Yara estimates of Hormuz fertilizer tr
 TENK = ("Company annual reports (10-K): TSMC named as foundry partner", "https://www.sec.gov/edgar")
 
 # lat/lng boxes. HORMUZ is the pre-registered one; do not tune it.
+# cape_of_good_hope is the Africa-reroute monitor (PortWatch chokepoint7); its
+# box is a small oval around the Cape itself — not a shipping lane — so
+# inRegion stays local to South African coastal locations.
 REGIONS = {
     "hormuz":       {"name": "Strait of Hormuz & the Gulf", "lat": (22.0, 30.5), "lng": (47.5, 60.0)},
     "bab_el_mandeb": {"name": "Bab el-Mandeb & southern Red Sea", "lat": (11.0, 20.5), "lng": (38.0, 45.5)},
     "suez":         {"name": "Suez Canal", "lat": (29.5, 31.5), "lng": (32.0, 33.0)},
+    "cape_of_good_hope": {
+        "name": "Cape of Good Hope (Africa reroute)",
+        "lat": (-36.0, -33.0), "lng": (17.5, 23.0),
+    },
 }
 
 GOODS = {

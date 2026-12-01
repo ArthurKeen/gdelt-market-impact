@@ -17,11 +17,14 @@ by roughly 75x. `t_two_sided_p` integrates the density rather than approximating
 because the approximation is wrong precisely where the answer is decided.
 
 **Bonferroni assumes independent tests and these are not.** The same sectors recur,
-horizons overlap, and 5-day windows share trading days, so the effective number of
-independent tests is smaller than the nominal count and the true bar is softer than
-the one applied. That makes this conservative. The margin is what carries the
-claim: at 75x, an effective count an order of magnitude smaller would not rescue
-the result. Reported alongside so a reader can judge that rather than take it.
+horizons overlap, and 5-day windows share trading days. That was assumed to make
+Bonferroni conservative, and MEASURED it is not: scripts/sweep_null.py reruns the
+whole search on 500 sets of shifted dates (dependence intact, news-price link
+broken) and the dependence-aware 5% bar comes out STRICTER than Bonferroni's,
+about 1 in 16.5 million against 1 in 8.1 million, because fat-tailed returns and
+clustered events produce extreme t more often than Student-t predicts. The real
+best is matched or beaten in 146 of 500 shifted searches (family-wise p 0.29), and
+Benjamini-Hochberg finds no discoveries. See docs/sweep-null.json.
 
     python scripts/multiple_testing.py            # full sweep, ~2 minutes
     python scripts/multiple_testing.py --quick    # skip the sweep, restate stored figures

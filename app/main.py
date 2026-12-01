@@ -33,6 +33,7 @@ import portfolio as P  # noqa: E402
 import macro as M  # noqa: E402
 import nlq as N  # noqa: E402
 import paths as X  # noqa: E402
+import traffic as T  # noqa: E402
 
 HERE = pathlib.Path(__file__).resolve().parent
 COUNTED = ["Event", "mentions", "taggedWith", "locatedIn", "coOccursWith",
@@ -73,7 +74,7 @@ TARIFF_EPISODES = [
     {"d": "2019-12-13", "label": "Phase One deal announced"},
 ]
 
-APP_VERSION = "1.8.2"
+APP_VERSION = "1.9.0"
 
 app = FastAPI(title="GDELT what-if", docs_url=None, redoc_url=None)
 _db = None
@@ -371,7 +372,11 @@ def event(q: SingleEvent):
             "exposure": M.day_rows(M.load(run, "exposure"), q.date, q.horizon,
                                    w["from"], w["to"]),
             # Why those markets: chokepoint -> good -> who depends on it.
-            "paths": X.day_paths(run, q.date),
+            "paths": (paths := X.day_paths(run, q.date)),
+            # Ships through those chokepoints that day. Beside the paths, not
+            # in the verdict. Empty when PortWatch was never loaded.
+            "traffic": T.day_traffic(
+                run, q.date, [p["chokepointKey"] for p in paths if p.get("chokepointKey")]),
             "portfolio": portfolio_view(
                 lambda h, s: P.day_impact(h, s, q.date, q.horizon)),
             "verdict": single_verdict(judged, q.date),

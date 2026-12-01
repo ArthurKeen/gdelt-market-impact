@@ -11,6 +11,12 @@ Middle East) and NVIDIA in the demo portfolio through helium (Qatar, 35% of worl
 output) and TSMC. Each curated edge carries its figure and its source
 (scripts/exposure_reference.py); `inRegion` is computed from coordinates.
 
+Optional companion (not an edge of this graph): `ChokepointTraffic`, one series
+document per chokepoint keyed the same as `Chokepoint._key`, loaded from
+`data/portwatch.jsonl` when that file exists (see `scripts/portwatch_pull.py`).
+That is the graph's first quantity that changes over time — daily tanker /
+cargo transit counts from IMF PortWatch.
+
 Its own named graph, `gdelt_exposure`, so build_graph.py's rebuild of
 `gdelt_market` cannot drop these definitions. Re-runnable: every edge has a
 deterministic key, and `inRegion` edges for locations that left a box are pruned.
@@ -21,6 +27,8 @@ deterministic key, and `inRegion` edges for locations that left a box are pruned
 from __future__ import annotations
 
 import argparse
+import json
+import pathlib
 import sys
 
 sys.path.insert(0, "scripts")
@@ -163,6 +171,26 @@ def main() -> int:
     print(f"  [inRegion] {len(rows):,} locations in a region {by_region}"
           + (f", {len(stale)} stale removed" if stale else ""))
     print(f"  [sameAs]   {len(same)} countries linked to corpus actors")
+
+    traffic = pathlib.Path("data/portwatch.jsonl")
+    if traffic.exists():
+        from portwatch_pull import load_series, missing_days, series_docs
+        rows_pw = [json.loads(ln) for ln in traffic.open() if ln.strip()]
+        keys = sorted({r["chokepoint"] for r in rows_pw})
+        dates = [r["date"] for r in rows_pw]
+        gaps = missing_days(rows_pw, keys, min(dates), max(dates)) if rows_pw else []
+        if gaps:
+            print(f"  [ChokepointTraffic] NOT loaded: {traffic} is missing {len(gaps)} "
+                  f"day(s), e.g. {gaps[:3]}; rerun scripts/portwatch_pull.py")
+        else:
+            n = load_series(database, rows_pw)
+            span = series_docs(rows_pw)
+            print(f"  [ChokepointTraffic] {n} series from {traffic} "
+                  f"({sum(d['n'] for d in span):,} day-rows)")
+    else:
+        print(f"  [ChokepointTraffic] skipped — {traffic} absent "
+              "(run scripts/portwatch_pull.py)")
+
     print(f"[exposure] graph '{GRAPH}' ready")
     return 0
 

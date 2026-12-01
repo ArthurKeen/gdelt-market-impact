@@ -57,7 +57,7 @@ FOR t IN touched
     FOR co, u IN 1..1 INBOUND cp uses
       RETURN { name: co.name, role: u.role, note: u.note })
   SORT t.events DESC
-  RETURN { chokepoint: cp.name, events: t.events, goods, transits }
+  RETURN { chokepoint: cp.name, chokepointKey: t.key, events: t.events, goods, transits }
 """
 
 

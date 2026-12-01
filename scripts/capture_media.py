@@ -19,6 +19,12 @@ Writes to docs/img/article/:
   plain-english.png    a question typed in English, read into the form, then asked
   about.png            the explainer page, figures read live
   walkthrough.mp4      ~70 s: the four demo questions, then the 2026 day (needs ffmpeg)
+
+With --medium, writes to docs/img/article/medium/ instead: the same five stories
+cropped for an article column. A full-page capture is up to 2.3x taller than wide,
+and a blog column shrinks it to ~700 px across, where the text is unreadable. Each
+of these is a full-width crop from the top of the page to the panel that carries
+the story, with unrelated panels hidden, so it stays legible at column width.
 """
 from __future__ import annotations
 
@@ -79,6 +85,87 @@ async def stills(browser, base: str, out: pathlib.Path) -> None:
     await page.close()
 
 
+HIDE_JS = """(ids) => ids.forEach(id => { const e = document.getElementById(id);
+                                          if (e) e.style.display = 'none'; })"""
+
+
+async def bottom_of(page, selector: str, text: str | None = None) -> float:
+    """Page-coordinate bottom of an element (or of the panel whose heading has `text`)."""
+    return await page.evaluate("""([sel, text]) => {
+        let el = null;
+        if (text) {
+          for (const h of document.querySelectorAll(sel))
+            if (h.textContent.trim().startsWith(text)) { el = h.closest('.panel') || h; break; }
+        } else el = document.querySelector(sel);
+        const r = el.getBoundingClientRect();
+        return r.bottom + window.scrollY;
+    }""", [selector, text])
+
+
+HIDE_PANELS_JS = """(titles) => document.querySelectorAll('.panel h2').forEach(h => {
+    if (titles.some(t => h.textContent.trim().startsWith(t)))
+      h.closest('.panel').style.display = 'none'; })"""
+
+
+async def class_view_bottom(page) -> float:
+    """Bottom of the evidence panel, with the right-hand panels below the verdict
+    hidden so nothing is cut through at the crop line."""
+    await page.evaluate(HIDE_PANELS_JS, ["The estimate", "For contrast"])
+    return max(await bottom_of(page, ".panel h2", "The evidence"),
+               await bottom_of(page, "#verdictPanel"))
+
+
+async def crop(page, out: pathlib.Path, name: str, bottom: float, top: float = 0,
+               x: float = 0, width: float | None = None, pad: float = 16) -> None:
+    width = width or await page.evaluate("document.documentElement.clientWidth")
+    await page.screenshot(path=str(out / name), full_page=True,
+                          clip={"x": x, "y": top, "width": width, "height": bottom - top + pad})
+    print(f"  {name}")
+
+
+async def medium(browser, base: str, out: pathlib.Path) -> None:
+    page = await browser.new_page(viewport={"width": 1400, "height": 900},
+                                  device_scale_factor=2)
+    # The class question: the evidence graph beside "not detectable".
+    await page.goto(f"{base}?preset=tariff")
+    await settle(page)
+    await page.evaluate(HIDE_JS, ["pfPanel"])
+    await crop(page, out, "medium-class-tariff.png", await class_view_bottom(page))
+    # One shock: verdict, then how far each series moved.
+    for name, go in (("medium-abqaiq.png", "abqaiq"), ("medium-tankers-2026.png", None)):
+        if go:
+            await page.goto(f"{base}?preset={go}")
+        else:
+            await pick_day(page, TANKERS)
+        await settle(page)
+        await page.evaluate(HIDE_JS, ["pfPanel", "evDetail", "finderPanel"])
+        await crop(page, out, name, await bottom_of(page, ".panel h2", "How far each series moved"))
+    # The supply paths, down to the helium -> TSMC -> Apple, NVIDIA line.
+    await page.goto(f"{base}?preset=abqaiq")
+    await settle(page)
+    box = await page.locator("#pathPanel").bounding_box()
+    scroll = await page.evaluate("window.scrollY")
+    stop = await page.evaluate("""() => {
+        for (const li of document.querySelectorAll('#pathBody li'))
+          if (li.textContent.includes('TSMC uses it'))
+            return li.getBoundingClientRect().bottom + window.scrollY;
+        return null; }""")
+    await crop(page, out, "medium-supply-paths.png", stop or (box["y"] + scroll + box["height"]),
+               top=box["y"] + scroll, x=box["x"], width=box["width"], pad=10)
+    # Plain English: the question, how it was read, and the verdict.
+    await page.goto(base)
+    await settle(page)
+    await page.evaluate(HIDE_JS, ["pfPanel"])
+    await page.fill("#nlText", "What if the Houthis attack Saudi Aramco?")
+    await page.click("#nlGo")
+    await page.wait_for_selector("#nlConfirm", timeout=60_000)
+    await page.click("#nlConfirm")
+    await settle(page)
+    await page.evaluate(HIDE_JS, ["pfPanel"])
+    await crop(page, out, "medium-plain-english.png", await class_view_bottom(page))
+    await page.close()
+
+
 async def walkthrough(browser, base: str, out: pathlib.Path) -> None:
     if not shutil.which("ffmpeg"):
         print("  walkthrough skipped — ffmpeg not found")
@@ -116,6 +203,12 @@ async def main_async(args) -> None:
     async with async_playwright() as p:
         # The installed Chrome, so no separate browser download is needed.
         browser = await p.chromium.launch(channel=args.channel)
+        if args.medium:
+            out = out / "medium"
+            out.mkdir(exist_ok=True)
+            await medium(browser, args.base, out)
+            await browser.close()
+            return
         await stills(browser, args.base, out)
         if not args.no_video:
             await walkthrough(browser, args.base, out)
@@ -129,6 +222,8 @@ def main() -> int:
     ap.add_argument("--out", default="docs/img/article")
     ap.add_argument("--channel", default="chrome")
     ap.add_argument("--no-video", action="store_true")
+    ap.add_argument("--medium", action="store_true",
+                    help="article-column crops into <out>/medium/ instead")
     asyncio.run(main_async(ap.parse_args()))
     return 0
 

@@ -393,6 +393,46 @@ def test_the_gulf_box_is_the_one_registered_before_the_tests_ran():
     assert REGIONS["hormuz"]["lng"] == (47.5, 60.0)
 
 
+def test_portwatch_maps_our_chokepoints_to_stable_imf_ids():
+    """IDs measured 2026-11-30 against Daily_Chokepoints_Data; if IMF renumbers
+    them the pull would silently attach Hormuz's series to the wrong node."""
+    from portwatch_pull import (CHOKEPOINTS, CAPACITY_NOTE, series_docs,
+                                feature_to_row, _ymd_where)
+    assert CHOKEPOINTS["hormuz"]["portid"] == "chokepoint6"
+    assert CHOKEPOINTS["bab_el_mandeb"]["portid"] == "chokepoint4"
+    assert CHOKEPOINTS["suez"]["portid"] == "chokepoint1"
+    assert CHOKEPOINTS["cape_of_good_hope"]["portid"] == "chokepoint7"
+    assert set(CHOKEPOINTS) <= set(__import__("exposure_reference").REGIONS)
+    assert _ymd_where("2019-09-01", "2019-09-30") == "year=2019 AND month=9"
+    assert _ymd_where("2019-09-15", "2019-09-20") == (
+        "year=2019 AND month=9 AND day>=15 AND day<=20")
+    # capacity caveat must stay on every series doc
+    row = feature_to_row("hormuz", {
+        "portid": "chokepoint6", "portname": "Strait of Hormuz",
+        "year": 2019, "month": 9, "day": 14,
+        "n_tanker": 53, "n_total": 97, "capacity_tanker": 1.0, "capacity": 2.0,
+        "n_container": 0, "n_dry_bulk": 0, "n_general_cargo": 0, "n_roro": 0,
+        "n_cargo": 0, "capacity_container": 0, "capacity_dry_bulk": 0,
+        "capacity_general_cargo": 0, "capacity_roro": 0, "capacity_cargo": 0,
+    })
+    assert row["date"] == "2019-09-14" and row["nTanker"] == 53
+    doc = series_docs([row])[0]
+    assert doc["_key"] == "hormuz" and CAPACITY_NOTE in doc["capacityNote"]
+
+
+def test_portwatch_reports_a_day_it_could_not_fetch():
+    """The first full pull skipped Bab el-Mandeb 2021-08-16 after repeated
+    failures and still reported success; the source has that day. A skipped
+    cell must surface as a gap, or the series quietly loses days."""
+    from portwatch_pull import missing_days
+    rows = [{"chokepoint": "hormuz", "date": "2021-08-15"},
+            {"chokepoint": "hormuz", "date": "2021-08-16"},
+            {"chokepoint": "bab_el_mandeb", "date": "2021-08-15"}]
+    assert missing_days(rows, ["hormuz", "bab_el_mandeb"], "2021-08-15", "2021-08-16") == [
+        ("bab_el_mandeb", "2021-08-16")]
+    assert missing_days(rows, ["hormuz"], "2021-08-15", "2021-08-16") == []
+
+
 def test_import_shares_say_which_route_they_describe():
     """Japan's 95% is Middle East crude through Hormuz. Without `via` it was listed
     under the Red Sea too."""
@@ -414,6 +454,83 @@ def test_a_session_already_measured_is_not_measured_again():
 # --- the exposure graph is optional -------------------------------------------
 # The starter kit predated the exposure graph, and /api/event queried it
 # unconditionally, so every single-day question on a starter build was a 500.
+
+def test_portwatch_day_window_keeps_the_event_and_its_neighbours():
+    """Abqaiq is 14 Sep. The window has to include the days before, or the
+    'traffic barely changed' reading has nothing to sit next to."""
+    sys.path.insert(0, str(REPO / "app"))
+    from traffic import around, day_traffic
+    dates = [f"2019-09-{d:02d}" for d in range(12, 18)]
+    doc = {"_key": "hormuz", "portname": "Strait of Hormuz", "dates": dates,
+           "nTanker": [53, 51, 53, 38, 47, 44],
+           "nTotal": [81, 81, 97, 67, 89, 75],
+           "capacityTanker": [1, 1, 1, 1, 1, 1],
+           "capacityNote": "estimated cargo, not measured",
+           "source": "IMF PortWatch", "sourceUrl": "https://portwatch.imf.org/"}
+    row = around(doc, "2019-09-14", before=2, after=2)
+    assert row["nTanker"] == 53
+    assert [n["date"] for n in row["nearby"]] == dates[0:5]
+    assert around(doc, "2019-01-01") is None
+
+    from portwatch_pull import (month_complete, _split_span, query_page,
+                                _rows_for_window, PortWatchObjectError)
+    assert _split_span("2019-06-01", "2019-06-30") == (
+        ("2019-06-01", "2019-06-15"), ("2019-06-16", "2019-06-30"))
+    assert _split_span("2019-06-01", "2019-06-01") is None
+
+    class _Resp:
+        def __init__(self, payload):
+            self.status_code = 200
+            self._payload = payload
+
+        def json(self):
+            return self._payload
+
+    class _Session:
+        """Bare June 2019 object-references; a narrower where returns one row."""
+
+        def __init__(self):
+            self.calls = 0
+
+        def get(self, url, params, headers, timeout):
+            where = params["where"]
+            if where == "year=2019 AND month=6":
+                self.calls += 1
+                return _Resp({"error": {
+                    "code": 400,
+                    "message": "Object reference not set to an instance of an object.",
+                    "details": [],
+                }})
+            return _Resp({"features": [{"attributes": {
+                "portid": "chokepoint6", "portname": "Strait of Hormuz",
+                "year": 2019, "month": 6, "day": 1, "n_tanker": 40,
+            }}]})
+
+    session = _Session()
+    try:
+        query_page(session, "year=2019 AND month=6", 0)
+    except PortWatchObjectError:
+        pass
+    else:
+        raise AssertionError("object-reference streak should stop the query")
+    assert session.calls == 4
+    kept = _rows_for_window(session, ["hormuz"], "2019-06-01", "2019-06-30")
+    assert [(r["chokepoint"], r["date"], r["nTanker"]) for r in kept] == [
+        ("hormuz", "2019-06-01", 40)]
+    assert month_complete(
+        [{"chokepoint": "hormuz", "date": "2019-09-01"}],
+        ["hormuz"], "2019-09-01", "2019-09-01")
+    assert not month_complete(
+        [{"chokepoint": "hormuz", "date": "2019-09-01"}],
+        ["hormuz"], "2019-09-01", "2019-09-02")
+
+    class NotFound(Exception):
+        error_code = 1203
+
+    def missing(aql, **binds):
+        raise NotFound("collection not found: ChokepointTraffic")
+    assert day_traffic(missing, "2019-09-14", ["hormuz"]) == []
+
 
 def test_a_missing_exposure_graph_means_no_paths_not_a_failed_day():
     sys.path.insert(0, str(REPO / "app"))
