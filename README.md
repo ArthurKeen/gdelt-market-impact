@@ -86,7 +86,9 @@ Beside them, a single-day answer shows how many ships went through each chokepoi
 that day and the days around it, from IMF PortWatch. Around the Abqaiq attack,
 Hormuz tanker transits barely changed while oil jumped 15%: the market priced the
 supply it expected to lose, and Aramco kept exporting from its inventories. The
-counts are context, never part of the verdict.
+counts are context, never part of the verdict. The Cape of Good Hope is drawn
+only on a reroute day, when Bab el-Mandeb carries at most 75% of its 2019–2022
+traffic and the Cape at least 125%, which has held since mid-January 2024.
 (The commits that fixed each prediction before it ran are in the original working
 repository, which is not published with this copy; each write-up says so.)
 
