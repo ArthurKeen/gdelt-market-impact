@@ -112,6 +112,62 @@ endpoint is not.
 Get a key at <https://fred.stlouisfed.org/docs/api/api_key.html> — free account,
 issued immediately, no payment details.
 
+## Chokepoint traffic — IMF PortWatch (2026-11-30)
+
+Daily transit counts for Hormuz, Bab el-Mandeb, Suez and the Cape of Good Hope,
+pulled by [`scripts/portwatch_pull.py`](../scripts/portwatch_pull.py) into
+`data/portwatch.jsonl` and loaded as `ChokepointTraffic` (one document per
+chokepoint, keyed like `Chokepoint` — same companion shape as `PriceSeries`).
+
+| Key | PortWatch `portid` | Why |
+|---|---|---|
+| `hormuz` | `chokepoint6` | Gulf crude / LNG / helium route |
+| `bab_el_mandeb` | `chokepoint4` | Red Sea southern gate |
+| `suez` | `chokepoint1` | Canal |
+| `cape_of_good_hope` | `chokepoint7` | Africa reroute when Red Sea is avoided |
+
+No API key. Needs a browser-like `User-Agent`; expect ~50% of requests to fail and
+retry. History from 2019-01-01. **The repo ships none of the observations** —
+same rule as `prices.jsonl`.
+
+Four caveats that every consumer must keep:
+
+1. **`capacity*` is an estimate of cargo, not a measurement.** PortWatch's item
+   metadata defines it as "total trade volume (in metric tons)": each ship's
+   deadweight tonnage times a payload rate estimated from its AIS draft, length,
+   width and hull shape. Draft is entered by the crew and not always updated.
+   (An earlier note here said it "cannot tell a full tanker from an empty one";
+   that was wrong, and is corrected as of 2026-12-01.)
+2. **IMF terms.** The IMF's terms for its statistical data allow copying and
+   redistribution with conditions; commercial reuse needs permission
+   (copyright@imf.org). Pull in code; do not redistribute the dump. Cite as
+   "Sources: UN Global Platform; IMF PortWatch (portwatch.imf.org)", PortWatch's
+   own recommended wording, on any chart that shows the series.
+3. **A transit is a boundary crossing**, and the same ship is not counted again
+   within 48 hours.
+4. **A missing day stops the load.** The pull skips a cell that keeps failing so
+   the rest of the history arrives, then refuses to load and lists the gap; a
+   rerun fetches only the incomplete months. The first full pull had silently
+   lost Bab el-Mandeb 2021-08-16, which the source does have.
+
+Why PortWatch rather than a free live AIS stream: a 90-second probe of a free
+shore-receiver feed saw 91 ships off Rotterdam and **none** in the Gulf or the Red
+Sea, because shore receivers do not reach there. PortWatch is satellite AIS via the
+IMF and Oxford.
+
+Verified sample — Hormuz tanker transits around Abqaiq (2019-09): 12–13 Sep 53/51,
+14 Sep (attack) 53, 15–17 Sep 38/47/44. Traffic barely changed while oil jumped
+~15%: expected-loss pricing and buffers, not a measured flow stoppage. Aramco said
+at the time that exports would continue by drawing on existing inventories
+([EIA](https://www.eia.gov/todayinenergy/detail.php?id=41413)). A pattern, not a
+test.
+
+```bash
+python scripts/portwatch_pull.py --from 2019-01-01 --to 2026-11-22
+python scripts/portwatch_pull.py --load          # also write ChokepointTraffic
+python scripts/build_exposure_graph.py           # loads data/portwatch.jsonl if present
+```
+
 ## Licensing and terms
 
 Reviewed 2026-08-11 against <https://fred.stlouisfed.org/docs/api/terms_of_use.html>

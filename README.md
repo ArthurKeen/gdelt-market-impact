@@ -82,6 +82,11 @@ conflict-news days ([H1–H4](docs/exposure-hypotheses.md)) and on days whose
 coverage names an oil facility ([H5](docs/exposure-hypotheses-h5.md)). The event
 sets do not isolate supply shocks yet, so neither result says Asia is unexposed.
 The paths explain why a market is worth watching; they are not evidence it moved.
+Beside them, a single-day answer shows how many ships went through each chokepoint
+that day and the days around it, from IMF PortWatch. Around the Abqaiq attack,
+Hormuz tanker transits barely changed while oil jumped 15%: the market priced the
+supply it expected to lose, and Aramco kept exporting from its inventories. The
+counts are context, never part of the verdict.
 (The commits that fixed each prediction before it ran are in the original working
 repository, which is not published with this copy; each write-up says so.)
 
@@ -101,9 +106,13 @@ All free.
 - **FRED** (free key, optional): 10-year and 2-year Treasury yields, 10-year
   breakeven inflation and the broad dollar. Rates move in basis points, never as a
   percentage of the rate.
+- **IMF PortWatch** (no key): daily ship transits through Hormuz, Bab el-Mandeb,
+  Suez and the Cape of Good Hope from satellite AIS, by ship type, with estimated
+  cargo tonnage, from 2019. `scripts/portwatch_pull.py`; cite as "Sources: UN Global
+  Platform; IMF PortWatch (portwatch.imf.org)".
 
-This repository ships **no price data**: every user pulls their own, under each
-provider's terms. Choices, limits and the licensed-vendor path are in
+This repository ships **no price or traffic data**: every user pulls their own,
+under each provider's terms. Choices, limits and the licensed-vendor path are in
 [docs/market-data.md](docs/market-data.md).
 
 ## The full build
@@ -115,6 +124,7 @@ python3 -m venv .venv
 
 python scripts/gdelt_http_pull.py --scenarios e1,e2      # GDELT, no credentials
 python scripts/market_data_pull.py --from 2013-01-01 --to 2026-10-31
+python scripts/portwatch_pull.py                         # chokepoint traffic, optional
 
 python scripts/db_admin.py create        # create the database if absent
 python scripts/build_graph.py            # collections, graph, structural and temporal edges
@@ -138,7 +148,8 @@ stop a refresh from silently moving a published figure:
 app/        the UI and API: FastAPI + Cytoscape.js (main.py, queries.py, nlq.py, paths.py, static/)
 starter/    one-command local build (Docker ArangoDB, a month of GDELT)
 scripts/    pulls · graph build · inferred edges · baselines · entity extraction ·
-            exposure graph · multiple_testing (the sweep) · exposure_hypotheses
+            exposure graph · portwatch_pull (chokepoint traffic) ·
+            multiple_testing (the sweep) · exposure_hypotheses
             (pre-registered tests; --h5) · refresh_corpus · headline_figures ·
             verify_provenance · db_admin / db_backup.sh · install_visualizer*
 queries/    the tariff what-if in AQL, kept as an audit trail

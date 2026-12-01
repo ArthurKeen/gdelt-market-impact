@@ -64,7 +64,7 @@ through where":
 
 | Collection | Kind | Key | Notes |
 |---|---|---|---|
-| `Chokepoint` | node | `hormuz`, `bab_el_mandeb`, `suez` | `box` — the lat/lng region; `hormuz` is the box pre-registered in docs/exposure-hypotheses.md |
+| `Chokepoint` | node | `hormuz`, `bab_el_mandeb`, `suez`, `cape_of_good_hope` | `box` — the lat/lng region; `hormuz` is the box pre-registered in docs/exposure-hypotheses.md; Cape is the Africa-reroute monitor |
 | `Good` | node | `crude`, `lng`, `helium`, `urea`, `ammonia`, `sulfur` | `order` for display; crude `pricedBy` Commodity/BZ=F |
 | `Country` | node | ISO3 | the eight importers and producers in the reference data |
 | `inRegion` | edge | Location → Chokepoint | **computed** from coordinates; stale edges pruned on rebuild |
@@ -75,9 +75,14 @@ through where":
 | `suppliedBy` | edge | Company → Company | `customer` name; reaches the portfolio's holdings (NVIDIA, Apple → TSMC) |
 | `listedIn` | edge | Index / Company → Country | where each exposure market trades |
 | `sameAs` | edge | Country → Actor | bridges to the corpus actors where the Actor exists |
+| `ChokepointTraffic` | series | same as `Chokepoint` | **not** an edge of `gdelt_exposure` — companion docs like `PriceSeries`. Daily PortWatch transit counts (`nTanker`, `nTotal`, …) and estimated `capacity*`. Pulled by `scripts/portwatch_pull.py`; loaded when `data/portwatch.jsonl` is present. Repo ships none of the observations. |
 
 Every published figure carries its source. Where sources disagree the edge holds a
 range; where nothing was verified the share is null and the `measure` says so.
+
+`ChokepointTraffic.capacity*` is PortWatch's estimate of cargo carried, in metric
+tons: deadweight tonnage times a payload rate estimated from each ship's AIS draft
+and dimensions. Draft is crew-entered, so it is an estimate, not a measured cargo.
 
 ## Measured scale (1,494 continuous days, 2018-02-27..2022-03-31)
 `Event` 5,521,304 · `Actor` 851 · `Location` 29,638 · `Theme` 16 · `Source` 135,038 ·
