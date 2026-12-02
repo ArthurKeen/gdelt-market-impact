@@ -89,6 +89,14 @@ supply it expected to lose, and Aramco kept exporting from its inventories. The
 counts are context, never part of the verdict. The Cape of Good Hope is drawn
 only on a reroute day, when Bab el-Mandeb carries at most 75% of its 2019–2022
 traffic and the Cape at least 125%, which has held since mid-January 2024.
+
+The same single-day evidence can be shown **as a map** instead of a graph: the
+day's best-covered places from GDELT's own event locations, the chokepoint
+regions, the supply paths drawn to the countries that depend on them, and the
+day's tanker counts. It adds no data; it shows where. The outline is Natural
+Earth (public domain), drawn in plain SVG with no map library or tile service.
+The evidence panel stays pinned while the answer scrolls, and the boundary
+between them can be dragged.
 (The commits that fixed each prediction before it ran are in the original working
 repository, which is not published with this copy; each write-up says so.)
 
