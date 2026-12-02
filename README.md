@@ -97,6 +97,8 @@ day's tanker counts. It adds no data; it shows where. The outline is Natural
 Earth (public domain), drawn in plain SVG with no map library or tile service.
 The evidence panel stays pinned while the answer scrolls, and the boundary
 between them can be dragged.
+
+![The Abqaiq day as a map: where the news was, the Hormuz and Bab el-Mandeb regions with that day's tanker counts, and the routes out of them](docs/img/article/map-abqaiq.png)
 (The commits that fixed each prediction before it ran are in the original working
 repository, which is not published with this copy; each write-up says so.)
 
