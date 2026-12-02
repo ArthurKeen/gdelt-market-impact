@@ -20,7 +20,7 @@ import re
 import sys
 
 from fastapi import FastAPI, HTTPException
-from fastapi.responses import FileResponse
+from fastapi.responses import HTMLResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
@@ -75,7 +75,7 @@ TARIFF_EPISODES = [
     {"d": "2019-12-13", "label": "Phase One deal announced"},
 ]
 
-APP_VERSION = "1.10.0"
+APP_VERSION = "1.10.2"
 
 app = FastAPI(title="GDELT what-if", docs_url=None, redoc_url=None)
 _db = None
@@ -513,14 +513,37 @@ def oil(symbol: str = "CL=F"):
                         episodes=OIL_EPISODES, horizons=list(Q.HORIZONS))}
 
 
+# A deploy has to reach the browser. With no Cache-Control header a browser may
+# reuse yesterday's page and scripts on its own judgement, and after 1.10.0 it
+# did: the service served the map while the platform tab kept showing the old
+# page. So pages and static files are revalidated on every load (the ETag makes
+# that a 304 when nothing changed), and the page names its assets with the app
+# version, so a new release is a new URL even to a cache that ignores headers.
+NO_CACHE = {"Cache-Control": "no-cache"}
+ASSET_RE = re.compile(r'((?:href|src)="static/[^"?]+)"')
+
+
+def page(name: str) -> HTMLResponse:
+    html = (HERE / "static" / name).read_text()
+    return HTMLResponse(ASSET_RE.sub(rf'\1?v={APP_VERSION}"', html), headers=NO_CACHE)
+
+
+@app.middleware("http")
+async def revalidate_static(request, call_next):
+    response = await call_next(request)
+    if "/static/" in request.url.path:
+        response.headers["Cache-Control"] = "no-cache"
+    return response
+
+
 @app.get("/about")
 def about_page():
-    return FileResponse(HERE / "static" / "about.html")
+    return page("about.html")
 
 
 @app.get("/")
 def index():
-    return FileResponse(HERE / "static" / "index.html")
+    return page("index.html")
 
 
 app.mount("/static", StaticFiles(directory=HERE / "static"), name="static")

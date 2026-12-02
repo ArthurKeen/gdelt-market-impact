@@ -154,6 +154,7 @@ function drawMap() {
   const svg = mapEl('svg', { width: MAP.w, height: MAP.h, class: 'mapsvg', role: 'img',
                              'aria-label': `Map of ${MAP.day.date}: events, chokepoints and supply paths` });
   host.prepend(svg);
+  PLACED = [];
 
   const [ox, oy] = proj(0, 0);
   const base = mapEl('g', { transform: `translate(${ox} ${oy}) scale(${MAP.k})` }, svg);
@@ -179,6 +180,11 @@ function drawMap() {
       + (t ? `<br>${t.nTanker} tanker${t.nTanker === 1 ? '' : 's'}, ${t.nTotal} ships in all that day <span class="dim">(IMF PortWatch)</span>` : ''));
   }
 
+  // A country inside a chokepoint box (Saudi Arabia, Qatar: the producers) keeps
+  // its dot and its tooltip but not a label, which would sit on the box's own.
+  const inBox = (lng, lat) => (MAP.data.chokepoints || []).some((c) => touched.has(c.key) && c.box
+    && lng >= c.box.lng[0] && lng <= c.box.lng[1] && lat >= c.box.lat[0] && lat <= c.box.lat[1]);
+
   // Supply paths: chokepoint -> the countries that depend on what passes through it.
   const gFlow = mapEl('g', {}, svg);
   for (const p of paths) {
@@ -194,9 +200,13 @@ function drawMap() {
       const tip = `<b>${esc(p.name)} → ${esc(name)}</b>${e.lines.map((l) => esc(l)).join('<br>')}`
         + `<br><span class="dim">published figures: why this market is worth watching, not evidence it moved</span>`;
       mapHover(line, tip);
-      mapEl('circle', { cx: bx, cy: by, r: 3.5, class: `end ${e.kind}` }, gFlow);
+      const dot = mapEl('circle', { cx: bx, cy: by, r: 3.5, class: `end ${e.kind}` }, gFlow);
+      mapHover(dot, tip);
+      // Producers (Saudi Arabia, Qatar) sit on the day's biggest dots: tooltip only.
+      if (e.kind === 'prod' || inBox(pt.lng, pt.lat)) continue;
       const lab = mapEl('text', { x: bx + 6, y: by + 4, class: 'clab' }, gFlow);
       lab.textContent = name;
+      unclash(lab);
     }
   }
 
@@ -229,12 +239,13 @@ function drawMap() {
     });
   }
 
-  // Region names last, so nothing draws over them.
+  // Region names last, so nothing draws over them. Below each box, not above:
+  // above Bab el-Mandeb is Saudi Arabia, where the day's biggest dots are.
   for (const c of MAP.data.chokepoints || []) {
     if (!c.box || !touched.has(c.key)) continue;
-    const [x, y] = proj(c.box.lng[1], c.box.lat[1]);
+    const [x, y] = proj(c.box.lng[0], c.box.lat[0]);
     const t = traffic.get(c.key);
-    const lab = mapEl('text', { x: x + 4, y: y - 4, class: 'cplab' }, svg);
+    const lab = mapEl('text', { x, y: y + 14, class: 'cplab' }, svg);
     lab.textContent = (c.name.split(' & ')[0].split(' (')[0])
       + (t ? ` · ${t.nTanker} tanker${t.nTanker === 1 ? '' : 's'}` : '');
   }
@@ -243,6 +254,24 @@ function drawMap() {
   $('mapNote').textContent = `${MAP.day.date}: the ${n === MAP.data.limit ? `${n} best-covered` : n} `
     + 'places in that day\'s events, by GDELT\'s location for each. Boxes are the chokepoint '
     + 'regions; lines run to the countries that depend on what passes through them.';
+}
+
+// Nudge a label until it clears the ones already placed (South Korea and
+// Japan sit a few degrees apart and their names ran together).
+let PLACED = [];
+function unclash(t) {
+  const y0 = +t.getAttribute('y');
+  const clear = () => {
+    const b = t.getBBox();
+    return !PLACED.some((q) => b.x < q.x + q.width && q.x < b.x + b.width
+                               && b.y < q.y + q.height && q.y < b.y + b.height);
+  };
+  // Up first, then down, closest first: the label stays beside its own dot.
+  for (const dy of [0, -13, 13, -26, 26]) {
+    t.setAttribute('y', y0 + dy);
+    if (clear()) break;
+  }
+  PLACED.push(t.getBBox());
 }
 
 // ---- hover --------------------------------------------------------------------

@@ -15,6 +15,7 @@ Writes to docs/img/article/:
   class-tariff.png     a class question: no detectable effect, portfolio range faded
   event-abqaiq.png     one shock, measured: detectable, portfolio beside the S&P
   supply-paths.png     the same day's supply paths, cropped: Hormuz -> helium -> TSMC
+  map-abqaiq.png       the same day's evidence as a map: places, chokepoints, paths, ships
   event-tankers-2026.png  the newest supply scare: equities rotate, oil does not
   plain-english.png    a question typed in English, read into the form, then asked
   about.png            the explainer page, figures read live
@@ -22,7 +23,8 @@ Writes to docs/img/article/:
 
 With --medium, writes to docs/img/article/medium/ instead: the same five stories
 cropped for an article column, plus medium-ships.png (the Abqaiq day's ship counts
-through Hormuz and Bab el-Mandeb, from IMF PortWatch). A full-page capture is up to 2.3x taller than wide,
+through Hormuz and Bab el-Mandeb, from IMF PortWatch) and medium-map.png (that day's
+evidence as a map). A full-page capture is up to 2.3x taller than wide,
 and a blog column shrinks it to ~700 px across, where the text is unreadable. Each
 of these is a full-width crop from the top of the page to the panel that carries
 the story, with unrelated panels hidden, so it stays legible at column width.
@@ -48,6 +50,17 @@ async def settle(page, pause_ms: int = 1500) -> None:
     await page.wait_for_timeout(pause_ms)
 
 
+def want(name: str) -> bool:
+    return not ONLY or name in ONLY
+
+
+async def show_map(page) -> None:
+    """Switch the evidence panel to the map and wait until it is drawn."""
+    await page.click('#views button[data-view="map"]')
+    await page.wait_for_selector("#map svg .land", timeout=120_000)
+    await page.wait_for_timeout(800)
+
+
 async def pick_day(page, day: str) -> None:
     await page.evaluate("document.getElementById('pfPanel').style.display='none'")
     await page.select_option("#episode", day)
@@ -60,15 +73,26 @@ async def stills(browser, base: str, out: pathlib.Path) -> None:
     for name, preset in (("class-tariff", "tariff"), ("event-abqaiq", "abqaiq")):
         await page.goto(f"{base}?preset={preset}")
         await settle(page)
-        await page.screenshot(path=str(out / f"{name}.png"), full_page=True)
-        print(f"  {name}.png")
+        if want(f"{name}.png"):
+            await page.screenshot(path=str(out / f"{name}.png"), full_page=True)
+            print(f"  {name}.png")
         if preset == "abqaiq":
-            await page.locator("#pathPanel").screenshot(path=str(out / "supply-paths.png"))
-            print("  supply-paths.png")
-    await pick_day(page, TANKERS)
-    await settle(page)
-    await page.screenshot(path=str(out / "event-tankers-2026.png"), full_page=True)
-    print("  event-tankers-2026.png")
+            if want("supply-paths.png"):
+                await page.locator("#pathPanel").screenshot(path=str(out / "supply-paths.png"))
+                print("  supply-paths.png")
+            if want("map-abqaiq.png"):
+                await show_map(page)
+                await page.locator(".graph-panel").screenshot(path=str(out / "map-abqaiq.png"))
+                print("  map-abqaiq.png")
+                await page.click('#views button[data-view="graph"]')
+    if want("event-tankers-2026.png"):
+        await pick_day(page, TANKERS)
+        await settle(page)
+        await page.screenshot(path=str(out / "event-tankers-2026.png"), full_page=True)
+        print("  event-tankers-2026.png")
+    if not (want("plain-english.png") or want("about.png")):
+        await page.close()
+        return
     await page.goto(base)
     await settle(page)
     await page.evaluate("document.getElementById('pfPanel').style.display='none'")
@@ -77,13 +101,15 @@ async def stills(browser, base: str, out: pathlib.Path) -> None:
     await page.wait_for_selector("#nlConfirm", timeout=60_000)
     await page.click("#nlConfirm")
     await settle(page)
-    await page.screenshot(path=str(out / "plain-english.png"), full_page=True)
-    print("  plain-english.png")
+    if want("plain-english.png"):
+        await page.screenshot(path=str(out / "plain-english.png"), full_page=True)
+        print("  plain-english.png")
     await page.goto(f"{base}about")
     await page.wait_for_load_state("networkidle", timeout=60_000)
     await page.wait_for_timeout(1000)
-    await page.screenshot(path=str(out / "about.png"), full_page=True)
-    print("  about.png")
+    if want("about.png"):
+        await page.screenshot(path=str(out / "about.png"), full_page=True)
+        print("  about.png")
     await page.close()
 
 
@@ -161,6 +187,13 @@ async def medium(browser, base: str, out: pathlib.Path) -> None:
     if ships:
         await crop(page, out, "medium-ships.png", ships["y"] + scroll + ships["height"],
                    top=ships["y"] + scroll - 8, x=box["x"], width=box["width"], pad=0)
+    # The same day as a map: where the news was, and the routes it sat on.
+    if want("medium-map.png"):
+        await show_map(page)
+        panel = await page.locator(".graph-panel").bounding_box()
+        await crop(page, out, "medium-map.png", panel["y"] + scroll + panel["height"],
+                   top=panel["y"] + scroll, x=panel["x"], width=panel["width"], pad=0)
+        await page.click('#views button[data-view="graph"]')
     # Plain English: the question, how it was read, and the verdict.
     await page.goto(base)
     await settle(page)
