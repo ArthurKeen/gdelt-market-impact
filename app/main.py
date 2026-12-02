@@ -34,6 +34,7 @@ import macro as M  # noqa: E402
 import nlq as N  # noqa: E402
 import paths as X  # noqa: E402
 import traffic as T  # noqa: E402
+import geomap as G  # noqa: E402
 
 HERE = pathlib.Path(__file__).resolve().parent
 COUNTED = ["Event", "mentions", "taggedWith", "locatedIn", "coOccursWith",
@@ -74,7 +75,7 @@ TARIFF_EPISODES = [
     {"d": "2019-12-13", "label": "Phase One deal announced"},
 ]
 
-APP_VERSION = "1.9.2"
+APP_VERSION = "1.10.0"
 
 app = FastAPI(title="GDELT what-if", docs_url=None, redoc_url=None)
 _db = None
@@ -481,6 +482,21 @@ def entity_days(group: str | None = None, target: str | None = None):
     if target:
         binds["target"] = target
     return {"days": run(Q.entity_days(group, target), **binds)}
+
+
+DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+EVENT_KEY_RE = re.compile(r"^[A-Za-z0-9_\-:.@()+,=;$!*'%]+$")
+
+
+@app.get("/api/map")
+def day_map(date: str, events: str = ""):
+    """Where it happened: the day's events by place, the chokepoints, and points
+    for the supply paths' countries. Asked only when the map is opened, so the
+    single-event answer does not wait for it."""
+    if not DATE_RE.match(date):
+        raise HTTPException(400, "date must be YYYY-MM-DD")
+    keys = [k for k in events.split(",") if k and EVENT_KEY_RE.match(k)]
+    return G.day_map(run, date, keys)
 
 
 @app.get("/api/episodes")

@@ -42,6 +42,7 @@ function setMode(next, fire = true) {
     e.classList.toggle('hidden', next !== 'class'));
   document.querySelectorAll('.mode-event').forEach((e) =>
     e.classList.toggle('hidden', next !== 'event'));
+  mapSetMode(next);
   if (fire) (next === 'class' ? ask : askEvent)();
 }
 
@@ -163,6 +164,86 @@ function layout() {
     name: 'dagre', rankDir: 'LR', nodeSep: 10, rankSep: 330, align: 'UL',
     fit: true, padding: 24, animate: false,
   }).run();
+}
+
+// ---- the boundary between graph and panels ----------------------------------
+// Drag it, or focus it and use the arrow keys; double-click resets. The share is
+// kept per browser, as a percentage so it survives a window resize. Both sides
+// keep a usable minimum: below that the tables wrap into nonsense.
+const SPLIT_KEY = 'gdelt-split';
+const SPLIT_MIN_LEFT = 320, SPLIT_MIN_RIGHT = 440;
+
+function initSplitter() {
+  const main = document.querySelector('main');
+  const bar = $('splitter');
+  if (!main || !bar) return;
+  let frame = 0;
+
+  const refit = () => {
+    if (frame) return;
+    frame = requestAnimationFrame(() => {
+      frame = 0;
+      if (cy && MAP.view === 'graph') { cy.resize(); cy.fit(undefined, 24); }
+    });
+  };
+  const inner = () => {
+    const cs = getComputedStyle(main);
+    // A grid-column percentage is of the content box, splitter column included.
+    return main.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+  };
+  const apply = (pct, save) => {
+    const w = inner();
+    const lo = (SPLIT_MIN_LEFT / w) * 100;
+    const hi = 100 - ((SPLIT_MIN_RIGHT + bar.getBoundingClientRect().width) / w) * 100;
+    pct = Math.min(Math.max(pct, lo), hi);
+    main.style.setProperty('--left', `${pct.toFixed(2)}%`);
+    bar.setAttribute('aria-valuenow', Math.round(pct));
+    if (save) { try { localStorage.setItem(SPLIT_KEY, pct.toFixed(2)); } catch (e) { /* ignore */ } }
+    refit();
+  };
+  const current = () => {
+    const left = document.querySelector('.graph-panel').getBoundingClientRect().width;
+    return (left / inner()) * 100;
+  };
+  const reset = () => {
+    main.style.removeProperty('--left');
+    bar.removeAttribute('aria-valuenow');
+    try { localStorage.removeItem(SPLIT_KEY); } catch (e) { /* ignore */ }
+    refit();
+  };
+
+  let saved = null;
+  try { saved = parseFloat(localStorage.getItem(SPLIT_KEY)); } catch (e) { /* ignore */ }
+  if (saved && isFinite(saved)) apply(saved, false);
+
+  bar.addEventListener('pointerdown', (e) => {
+    if (e.button !== 0) return;
+    e.preventDefault();
+    bar.setPointerCapture(e.pointerId);
+    bar.classList.add('dragging');
+    document.body.classList.add('resizing');
+    const x0 = main.getBoundingClientRect().left + parseFloat(getComputedStyle(main).paddingLeft);
+    const move = (ev) => apply(((ev.clientX - x0) / inner()) * 100, false);
+    const up = () => {
+      bar.removeEventListener('pointermove', move);
+      bar.classList.remove('dragging');
+      document.body.classList.remove('resizing');
+      apply(current(), true);
+    };
+    bar.addEventListener('pointermove', move);
+    bar.addEventListener('pointerup', up, { once: true });
+    bar.addEventListener('pointercancel', up, { once: true });
+  });
+  bar.addEventListener('dblclick', reset);
+  bar.addEventListener('keydown', (e) => {
+    const step = e.shiftKey ? 10 : 2;
+    if (e.key === 'ArrowLeft') apply(current() - step, true);
+    else if (e.key === 'ArrowRight') apply(current() + step, true);
+    else if (e.key === 'Home' || e.key === 'Escape') reset();
+    else return;
+    e.preventDefault();
+  });
+  window.addEventListener('resize', refit);
 }
 
 // Themes per event, rebuilt per question — the graph payload is one row per
@@ -633,7 +714,7 @@ function renderTraffic(rows) {
   if (!block) return;
   if (!rows || !rows.length) { block.style.display = 'none'; return; }
   block.style.display = '';
-  const day = rows.map((r) => `${r.portname || r.chokepoint}: ${r.nTanker} tankers`).join(' · ');
+  const day = rows.map((r) => `${r.portname || r.chokepoint}: ${r.nTanker} tanker${r.nTanker === 1 ? "" : "s"}`).join(' · ');
   $('trafficSub').textContent = day;
   // The chokepoint's name heads its group of days; the asked-about day is bold.
   $('trafficRows').innerHTML = rows.flatMap((r) => (r.nearby || []).map((n, j) => `<tr>
@@ -907,6 +988,7 @@ async function askEvent(ev) {
     renderPaths(d.paths);
     renderTraffic(d.traffic);
     drawEventGraph(d.graph);
+    mapDay({ date: d.date, graph: d.graph, paths: d.paths, traffic: d.traffic });
   } finally {
     btn.disabled = false; btn.textContent = 'Ask';
   }
@@ -1050,6 +1132,8 @@ function runQuestion(p) {
 
 (async function boot() {
   initCy();
+  initSplitter();
+  initMap();
   initTheme();
   loadFinderEntities();
   $('baseline').addEventListener('change', () => {

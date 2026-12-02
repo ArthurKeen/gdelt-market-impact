@@ -111,18 +111,47 @@
 
 <main>
   <section class="panel graph-panel">
-    <h2>The evidence <span class="sub" id="graphSub"></span></h2>
-    <div id="cy"></div>
+    <h2>The evidence
+      <span class="views hidden" id="views" role="group" aria-label="Show the evidence as">
+        <button type="button" data-view="graph" class="on">graph</button><button type="button" data-view="map">map</button>
+      </span>
+      <span class="sub" id="graphSub"></span></h2>
+    <div id="graphView">
+      <div id="cy"></div>
+      <p class="graphnote" id="graphNote"></p>
+      <ul class="legend">
+        <li><i class="sw ev"></i>event</li>
+        <li><i class="sw th"></i>theme</li>
+        <li><i class="sw se"></i>sector</li>
+        <li class="spacer"></li>
+        <li><i class="sw conflict"></i>conflictual event</li>
+      </ul>
+    </div>
+    <div id="mapView" class="hidden">
+      <div id="map" tabindex="0" aria-label="Map: drag to pan, scroll or +/− to zoom, double-click or 0 to fit">
+        <div class="mapctl">
+          <button type="button" id="mapIn" title="Zoom in">+</button>
+          <button type="button" id="mapOut" title="Zoom out">−</button>
+          <button type="button" id="mapFit" title="Fit to the day's paths and events">fit</button>
+        </div>
+      </div>
+      <p class="graphnote" id="mapNote"></p>
+      <ul class="legend">
+        <li><i class="sw ev"></i>places in the day's events</li>
+        <li><i class="sw ring"></i>in the evidence graph</li>
+        <li><i class="sw box"></i>chokepoint region</li>
+        <li><i class="sw line"></i>supply path</li>
+        <li class="spacer"></li>
+        <li><i class="sw conflict"></i>mostly conflict</li>
+      </ul>
+      <p class="mapsrc">Outline: Natural Earth. Places: GDELT. Ships: IMF PortWatch.</p>
+    </div>
     <div class="tip hidden" id="tip"></div>
-    <p class="graphnote" id="graphNote"></p>
-    <ul class="legend">
-      <li><i class="sw ev"></i>event</li>
-      <li><i class="sw th"></i>theme</li>
-      <li><i class="sw se"></i>sector</li>
-      <li class="spacer"></li>
-      <li><i class="sw conflict"></i>conflictual event</li>
-    </ul>
   </section>
+
+  <div class="splitter" id="splitter" role="separator" aria-orientation="vertical" tabindex="0"
+       aria-label="Drag to resize the graph and the panels; double-click to reset"
+       title="Drag to resize; double-click to reset"></div>
 
   <section class="side">
     <div class="panel verdict" id="verdictPanel">
@@ -270,6 +299,7 @@
 <script src="static/vendor/cytoscape.min.js"></script>
 <script src="static/vendor/dagre.min.js"></script>
 <script src="static/vendor/cytoscape-dagre.js"></script>
+<script src="static/map.js"></script>
 <script src="static/app.js"></script>
 </body>
 </html>

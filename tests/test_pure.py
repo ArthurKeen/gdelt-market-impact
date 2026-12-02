@@ -580,3 +580,48 @@ def test_a_missing_exposure_graph_means_no_paths_not_a_failed_day():
         raise Other("syntax error")
     with pytest.raises(Other):
         day_paths(broken, "2019-09-14")
+
+
+def test_every_exposure_country_has_a_point_on_the_map():
+    """A country the exposure graph names but the map cannot place loses its
+    supply-path line silently."""
+    sys.path.insert(0, str(REPO / "app"))
+    import exposure_reference as R
+    from geomap import COUNTRY_POINTS
+    missing = sorted(set(R.COUNTRIES.values()) - set(COUNTRY_POINTS))
+    assert not missing, f"no map point for {missing}"
+    for name, (lat, lng) in COUNTRY_POINTS.items():
+        assert -90 <= lat <= 90 and -180 <= lng <= 180, name
+
+
+def test_a_missing_exposure_graph_still_draws_the_map():
+    sys.path.insert(0, str(REPO / "app"))
+    from geomap import day_map
+
+    class NotFound(Exception):
+        error_code = 1203
+
+    def run(aql, **binds):
+        if "Chokepoint" in aql:
+            raise NotFound("collection or view not found: Chokepoint")
+        return [{"key": "SA"}] if "LIMIT @limit" in aql else []
+    m = day_map(run, "2019-09-14", ["1"])
+    assert m["chokepoints"] == [] and m["locations"] == [{"key": "SA"}]
+
+
+def test_the_world_outline_crosses_the_antimeridian_without_a_band():
+    """Filled as-is, a ring that jumps from +180 to -180 paints a stripe across
+    the whole map (Chukotka did). Unwrapped, it is continuous, with a copy for
+    the other edge of the map."""
+    from build_world_outline import split, unwrap
+    ring = [(170.0, 65.0), (179.0, 66.0), (-179.0, 66.0), (-172.0, 65.0), (170.0, 65.0)]
+    copies = unwrap(ring)
+    assert len(copies) == 2
+    for c in copies:
+        assert max(abs(b[0] - a[0]) for a, b in zip(c, c[1:])) < 180
+    assert [len(r) for r in split([(179.0, 1.0), (-179.0, 1.0), (-178.0, 2.0)])] == [1, 2]
+
+
+def test_the_shipped_world_outline_has_land_and_borders():
+    out = json.loads((REPO / "app/static/vendor/world-110m.json").read_text())
+    assert out["land"].startswith("M") and out["borders"].startswith("M")

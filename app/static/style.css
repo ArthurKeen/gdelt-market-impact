@@ -56,9 +56,22 @@ body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--sans);f
 .corpus{margin-left:auto;font-family:var(--mono);font-size:.76rem;color:var(--faint)}
 
 /* ---- layout: graph beside the tables, which is the whole point ---- */
-main{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(360px,1fr);
-  gap:1rem;padding:1rem;align-items:start}
-@media (max-width:1100px){main{grid-template-columns:1fr}}
+main{display:grid;grid-template-columns:var(--left,minmax(0,1.35fr)) 1rem minmax(360px,1fr);
+  row-gap:1rem;padding:1rem;align-items:start}
+/* The boundary between graph and panels can be dragged (app.js sets --left).
+   The graph stays pinned while the panels scroll past it: most of them refer
+   back to it, and clicking a node opens its card on the right. One page
+   scrollbar, not two scroll boxes, so the wheel does the same thing everywhere. */
+.splitter{align-self:stretch;cursor:col-resize;position:relative;touch-action:none}
+.splitter::after{content:"";position:absolute;top:0;bottom:0;left:50%;width:2px;margin-left:-1px;
+  border-radius:1px;background:transparent;transition:background .15s}
+.splitter:hover::after,.splitter:focus-visible::after,.splitter.dragging::after{background:var(--rule)}
+.splitter:focus-visible{outline:none}
+body.resizing{cursor:col-resize;user-select:none}
+@media (min-width:1101px){
+  main .graph-panel{position:sticky;top:1rem;max-height:calc(100vh - 2rem);overflow:auto}
+}
+@media (max-width:1100px){main{grid-template-columns:1fr}.splitter{display:none}}
 .side{display:flex;flex-direction:column;gap:1rem;min-width:0}
 .panel{background:var(--surface);border:1px solid var(--rule);border-radius:5px;overflow:hidden}
 .panel h2{margin:0;padding:.6rem .85rem;font-size:.72rem;font-weight:700;letter-spacing:.09em;
@@ -152,13 +165,14 @@ tr.faded td{color:var(--unknown)}
      font-size:.78rem;line-height:1.35}
 .tip b{display:block;margin-bottom:.2rem}
 .tip .dim{color:var(--soft)}
-.graph-panel{position:relative}
+.graph-panel{position:relative}  /* sticky on wide screens, above */
 
 /* ---- clicked-event detail ----------------------------------------------- */
 .kv{display:grid;grid-template-columns:auto 1fr;gap:.18rem .7rem;margin:.5rem 0 .35rem}
 .kv dt{color:var(--soft);font-size:.78rem}
 .kv dd{margin:0;font-size:.82rem;font-variant-numeric:tabular-nums}
 .evdetail{border-color:var(--brand)}
+.evdetail .verdict-body{padding:1rem .95rem}
 
 /* A sector row is clickable: it traces that sector's paths in the graph. The
    affordance has to be visible without a hover, since the demo is often driven
@@ -257,3 +271,43 @@ a:hover{color:var(--ink)}
 .paths .src{font-size:.72rem;color:var(--faint);margin-left:.3rem}
 .paths .src a{color:inherit}
 .paths .held{font-weight:650;color:var(--brand)}
+
+/* ---- the evidence as a map (map.js) ---------------------------------------- */
+.views{display:inline-flex;border:1px solid var(--rule);border-radius:4px;overflow:hidden;
+  text-transform:none;letter-spacing:0;font-weight:500}
+.views button{font:inherit;font-size:.74rem;padding:.12rem .55rem;border:0;background:transparent;
+  color:var(--soft);cursor:pointer}
+.views button + button{border-left:1px solid var(--rule)}
+.views button.on{background:var(--brand);color:#fff}
+.views.hidden{display:none}
+#map{position:relative;height:min(70vh,640px);width:100%;background:var(--sunk);overflow:hidden;
+  cursor:grab;touch-action:none;outline:none}
+#map:focus-visible{box-shadow:inset 0 0 0 2px var(--brand)}
+#map.panning{cursor:grabbing}
+.mapsvg{position:absolute;inset:0;display:block}
+.mapmsg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;margin:0;
+  color:var(--faint);font-size:.85rem}
+.mapsvg .land{fill:var(--surface);stroke:none}
+.mapsvg .borders{fill:none;stroke:var(--rule);stroke-width:.8;vector-effect:non-scaling-stroke}
+.mapsvg .cp{fill:none;stroke:var(--faint);stroke-width:1;stroke-dasharray:3 3}
+.mapsvg .cp.on{stroke:var(--book);stroke-width:1.6;fill:var(--book);fill-opacity:.08}
+.mapsvg .flow{fill:none;stroke:var(--book);stroke-width:1.6;stroke-opacity:.75}
+.mapsvg .flow.prod{stroke-dasharray:5 3}
+.mapsvg .flow:hover{stroke-width:3;stroke-opacity:1}
+.mapsvg .end{fill:var(--book)}
+.mapsvg .clab,.mapsvg .cplab{font:600 11px var(--sans);fill:var(--ink);paint-order:stroke;
+  stroke:var(--sunk);stroke-width:3px;stroke-linejoin:round;pointer-events:none}
+.mapsvg .cplab{fill:var(--book)}
+.mapsvg .loc{fill:var(--news);fill-opacity:.55;stroke:var(--news);stroke-width:.8}
+.mapsvg .loc.conflict{fill:var(--neg);stroke:var(--neg)}
+.mapsvg .loc:hover{fill-opacity:.9}
+.mapsvg .evring{fill:none;stroke:var(--ink);stroke-width:2;cursor:pointer;pointer-events:all}
+.mapsvg .evring.conflict{stroke:var(--neg)}
+.mapctl{position:absolute;top:8px;right:8px;z-index:2;display:flex;flex-direction:column;gap:4px}
+.mapctl button{font:inherit;font-size:.78rem;min-width:28px;height:26px;padding:0 .4rem;cursor:pointer;
+  border:1px solid var(--rule);border-radius:4px;background:var(--surface);color:var(--ink)}
+.mapctl button:hover{border-color:var(--brand);color:var(--brand)}
+.sw.ring{background:transparent;border:2px solid var(--ink);width:8px;height:8px}
+.sw.box{background:transparent;border:1.5px dashed var(--book);border-radius:1px}
+.sw.line{width:16px;height:2px;border-radius:1px;background:var(--book)}
+.mapsrc{margin:0;padding:.3rem .85rem .45rem;font-size:.68rem;color:var(--faint);background:var(--sunk)}
