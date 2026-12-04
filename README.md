@@ -6,6 +6,10 @@ threats against China do to markets?"* or *"what happened on 2019-09-16?"* and g
 an answer **with the evidence behind it**: the events retrieved, the measurement,
 and the subgraph, not a black-box number.
 
+![Abqaiq as one day. The graph is what the news reported, the verdict is detectable, and the sample portfolio is measured the same way.](docs/img/splash-abqaiq.png)
+
+![The same day as a map: Hormuz and Bab el-Mandeb with that day's tanker counts, and the routes out to the countries that depend on them.](docs/img/splash-abqaiq-map.png)
+
 **Including, most of the time, the answer "we can't tell you."** That is the main
 finding, not a disclaimer. Sweeping every question the 21,320,124-event corpus can
 express (every country pair, every CAMEO event code, every horizon, every market)
