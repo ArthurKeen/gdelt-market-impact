@@ -13,7 +13,8 @@ output) and TSMC. Each curated edge carries its figure and its source
 
 Optional companion (not an edge of this graph): `ChokepointTraffic`, one series
 document per chokepoint keyed the same as `Chokepoint._key`, loaded from
-`data/portwatch.jsonl` when that file exists (see `scripts/portwatch_pull.py`).
+`data/portwatch.jsonl` (or `--traffic PATH`) when that file exists (see
+`scripts/portwatch_pull.py`).
 That is the graph's first quantity that changes over time — daily tanker /
 cargo transit counts from IMF PortWatch.
 
@@ -127,6 +128,9 @@ def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--dry-run", action="store_true")
+    ap.add_argument("--traffic", default="data/portwatch.jsonl",
+                    help="PortWatch rows to load as ChokepointTraffic, if the file exists "
+                         "(the starter kit passes its own)")
     args = ap.parse_args()
 
     built = curated()
@@ -172,7 +176,7 @@ def main() -> int:
           + (f", {len(stale)} stale removed" if stale else ""))
     print(f"  [sameAs]   {len(same)} countries linked to corpus actors")
 
-    traffic = pathlib.Path("data/portwatch.jsonl")
+    traffic = pathlib.Path(args.traffic)
     if traffic.exists():
         from portwatch_pull import load_series, missing_days, series_docs
         rows_pw = [json.loads(ln) for ln in traffic.open() if ln.strip()]
