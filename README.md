@@ -34,8 +34,9 @@ starter/run.sh
 ```
 
 `starter/run.sh` builds the whole system on a laptop: a month of GDELT (September
-2019), nine years of prices, ArangoDB in Docker, and the app. No accounts or keys.
-It reproduces the Abqaiq answer exactly. See [starter/README.md](starter/README.md).
+2019), nine years of prices, daily ship counts from IMF PortWatch, ArangoDB in
+Docker, and the app. No accounts or keys, about three minutes. It reproduces the
+Abqaiq answer exactly, ship counts included. See [starter/README.md](starter/README.md).
 
 ## How it works
 
