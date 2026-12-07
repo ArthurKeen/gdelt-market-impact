@@ -295,7 +295,7 @@ EDGE_CONFIG: dict[str, dict] = {
     },
     "similarTo": {
         # Never materialized by design — analog retrieval runs at query
-        # time against the `event_analog` view. Styled so a future cache is
+        # time as exact-match AQL (app/queries.py). Styled so a future cache is
         # visually distinct if it ever lands.
         "lineStyle": {"color": SEMANTIC, "thickness": 1.2},
         "labelAttribute": "",
