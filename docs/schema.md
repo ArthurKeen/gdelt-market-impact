@@ -120,9 +120,11 @@ Created by `build_graph.py` (`INDEXES` dict — kept in code so it stays in sync
 - Temporal: `[dateAdded]` on `Event` serves the *windowed* half of temporal queries;
   `precedes[lagDays]` serves the *sequential* half. `mentions[role]`,
   `taggedWith[articleCount]` (rank an event's themes by article support).
-- Analog search: **ArangoSearch view** `event_analog` over `Event`+`Theme`+`Actor`
-  facets (cameo, theme, actorFrom/To, geo, goldstein bucket); **vector index** on
-  an event embedding (tone/text) for the hybrid re-rank.
+- Analog search, as running: persistent indexes on `Event[cameo]` and
+  `Event[actorFromCode, actorToCode]` serve exact-match retrieval
+  (`app/queries.py` `ANALOGS`). Built but not wired in: the **ArangoSearch view**
+  `event_analog` over `Event` facets (cameo, theme, actorFrom/To, geo, goldstein)
+  and its scorer `ANALOG_AQL`. Not built: a vector index for a hybrid re-rank.
 - Vertex-centric indexes on the inferred edges once the traversal shape settles
   (they are engaged by direct-edge queries, not `p.edges[*]` traversals).
 

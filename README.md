@@ -52,9 +52,11 @@ INSTANCE   "what happened on 2020-03-09?"
                 ─▶ z for one day                          ─▶ sometimes: a lot
 ```
 
-- **Analog retrieval** is ArangoSearch-first (CAMEO, actor, theme and geography
-  facets, each term inspectable), with one analog per 7-day block so no two
-  measurement windows share a trading day.
+- **Analog retrieval** is an exact match on the CAMEO event code and the actor
+  pair, as plain AQL over indexed fields, so every analog has a reason you can
+  check, with one analog per 7-day block so no two measurement windows share a
+  trading day. An ArangoSearch view for faceted ranking is built but not wired in:
+  switching would change which events are retrieved and move every published figure.
 - **Every move is measured from the last close strictly before the event**
   (`PriceSeries.prev`), so the event day's own reaction is inside the window.
   Anchoring on the event day's close measures the days *after* the reaction and
