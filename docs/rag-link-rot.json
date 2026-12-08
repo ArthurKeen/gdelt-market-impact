@@ -1,0 +1,116 @@
+{
+ "abqaiq-2019": {
+  "coverage_urls": 8885,
+  "sampled": 300,
+  "counts": {
+   "gone": 77,
+   "error": 20,
+   "usable": 115,
+   "blocked": 75,
+   "moved": 11,
+   "thin": 2
+  },
+  "bias": {
+   "all_coverage": {
+    "n": 8885,
+    "importer": 0.2127,
+    "company": 0.0922,
+    "volume": 0.7407,
+    "time": 0.0702,
+    "chain": 0.0219
+   },
+   "sample_usable": {
+    "n": 115,
+    "importer": 0.1913,
+    "company": 0.0435,
+    "volume": 0.8,
+    "time": 0.0435,
+    "chain": 0.0
+   },
+   "sample_lost": {
+    "n": 185,
+    "importer": 0.2378,
+    "company": 0.0595,
+    "volume": 0.6919,
+    "time": 0.0541,
+    "chain": 0.0324
+   }
+  }
+ },
+ "jeddah-2022": {
+  "coverage_urls": 461,
+  "sampled": 150,
+  "counts": {
+   "gone": 29,
+   "usable": 65,
+   "error": 9,
+   "moved": 18,
+   "blocked": 28,
+   "thin": 1
+  },
+  "bias": {
+   "all_coverage": {
+    "n": 461,
+    "importer": 0.0477,
+    "company": 0.1345,
+    "volume": 0.1909,
+    "time": 0.0759,
+    "chain": 0.0239
+   },
+   "sample_usable": {
+    "n": 65,
+    "importer": 0.0462,
+    "company": 0.2154,
+    "volume": 0.1077,
+    "time": 0.0308,
+    "chain": 0.0308
+   },
+   "sample_lost": {
+    "n": 85,
+    "importer": 0.0706,
+    "company": 0.0471,
+    "volume": 0.3176,
+    "time": 0.1059,
+    "chain": 0.0353
+   }
+  }
+ },
+ "redsea-2023": {
+  "coverage_urls": 1831,
+  "sampled": 150,
+  "counts": {
+   "usable": 92,
+   "gone": 15,
+   "moved": 7,
+   "blocked": 30,
+   "thin": 1,
+   "error": 5
+  },
+  "bias": {
+   "all_coverage": {
+    "n": 1831,
+    "importer": 0.2873,
+    "company": 0.0,
+    "volume": 0.0049,
+    "time": 0.2234,
+    "chain": 0.0005
+   },
+   "sample_usable": {
+    "n": 92,
+    "importer": 0.337,
+    "company": 0.0,
+    "volume": 0.0,
+    "time": 0.2935,
+    "chain": 0.0
+   },
+   "sample_lost": {
+    "n": 58,
+    "importer": 0.3103,
+    "company": 0.0,
+    "volume": 0.0,
+    "time": 0.1552,
+    "chain": 0.0
+   }
+  }
+ }
+}

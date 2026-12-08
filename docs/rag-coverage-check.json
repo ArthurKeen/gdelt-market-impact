@@ -1,0 +1,225 @@
+{
+ "abqaiq-2019": {
+  "articles": 421063,
+  "coverage": 8885,
+  "bg_importer": 54930,
+  "importer": 1890,
+  "company": 819,
+  "volume": 6581,
+  "time": 624,
+  "volume_and_time": 392,
+  "chain": 195,
+  "by_country": {
+   "JA": 650,
+   "KS": 297,
+   "CH": 841,
+   "IN": 1132,
+   "TW": 57
+  },
+  "examples": [
+   "https://www.dailymail.co.uk/news/article-7463851/Saudis-oil-supply-cut-HALF-production-FIVE-MILLION-barrels-disrupted.html",
+   "https://www.bbc.com/news/world-middle-east-49703143",
+   "https://www.moneycontrol.com/news/world/yemeni-rebels-claim-drone-attacks-which-hit-two-aramco-plants-sources-say-oil-supplies-disrupted-4436641.html",
+   "https://www.bbc.co.uk/news/world-middle-east-49703143",
+   "https://gulfbusiness.com/drones-attack-two-saudi-aramco-sites/"
+  ],
+  "files": 288,
+  "missing": 0,
+  "label": "Abqaiq/Khurais attack (headline)",
+  "days": [
+   "2019-09-14",
+   "2019-09-15",
+   "2019-09-16"
+  ]
+ },
+ "redsea-2023": {
+  "articles": 343358,
+  "coverage": 1831,
+  "bg_importer": 43189,
+  "importer": 526,
+  "company": 0,
+  "volume": 9,
+  "time": 409,
+  "volume_and_time": 5,
+  "chain": 1,
+  "by_country": {
+   "JA": 16,
+   "KS": 2,
+   "CH": 34,
+   "IN": 494,
+   "TW": 3
+  },
+  "examples": [
+   "https://www.hellenicshippingnews.com/asia-fuel-oil-spot-market-steady-on-quiet-trade-singapore-stocks-rise/",
+   "https://www.news.com.au/technology/innovation/military/australia-dragged-into-dangerous-game-in-middle-east/news-story/444df0527b6bcebcfd885b40e211ff0a"
+  ],
+  "files": 288,
+  "missing": 0,
+  "label": "Red Sea: shipping lines pause transits (headline)",
+  "days": [
+   "2023-12-15",
+   "2023-12-16",
+   "2023-12-17"
+  ]
+ },
+ "pipeline-2019": {
+  "articles": 493416,
+  "coverage": 969,
+  "bg_importer": 64414,
+  "importer": 303,
+  "company": 224,
+  "volume": 546,
+  "time": 2,
+  "volume_and_time": 0,
+  "chain": 0,
+  "by_country": {
+   "JA": 3,
+   "KS": 3,
+   "CH": 47,
+   "IN": 258,
+   "TW": 0
+  },
+  "examples": [
+   "https://www.msn.com/en-us/news/world/saudi-shuts-main-oil-pipeline-after-huthi-drone-attacks/ar-AABloug",
+   "https://www.presstv.com/Detail/2019/05/14/595921/Saudi-halts-pumping-on-major-oil-pipeline-after-Yemeni-drone-strike",
+   "https://menafn.com/1098521295/Saudi-shuts-main-oil-pipeline-after-Huthi-drone-attacks",
+   "https://www.business-standard.com/article/pti-stories/saudi-shuts-main-oil-pipeline-after-huthi-drone-attacks-119051401181_1.html",
+   "https://www.blueridgenow.com/zz/news/20190514/saudi-arabia-says-its-oil-pipeline-was-attacked-by-drones"
+  ],
+  "files": 192,
+  "missing": 0,
+  "label": "East-West pipeline pumping stations (smaller)",
+  "days": [
+   "2019-05-14",
+   "2019-05-15"
+  ]
+ },
+ "jeddah-2020": {
+  "articles": 324410,
+  "coverage": 328,
+  "bg_importer": 45905,
+  "importer": 21,
+  "company": 1,
+  "volume": 134,
+  "time": 68,
+  "volume_and_time": 57,
+  "chain": 10,
+  "by_country": {
+   "JA": 3,
+   "KS": 0,
+   "CH": 18,
+   "IN": 0,
+   "TW": 0
+  },
+  "examples": [
+   "https://www.rigzone.com/news/wire/oil_up_on_us_vaccination_optimism-23-nov-2020-163918-article/",
+   "https://www.msn.com/en-us/money/markets/oil-rises-to-twelve-week-high-on-covid-vaccination-optimism/ar-BB1bgeLr",
+   "https://www.worldoil.com/news/2020/11/23/oil-prices-reach-three-month-high-on-improving-demand-outlook",
+   "https://www.msn.com/en-us/money/markets/oil-holds-gains-near-12-week-high-on-us-vaccination-optimism/ar-BB1bgeLr",
+   "https://www.houstonchronicle.com/business/fuelfix/business/energy/article/Oil-Holds-Gains-Near-12-Week-High-on-U-S-15747425.php"
+  ],
+  "files": 192,
+  "missing": 0,
+  "label": "Jeddah distribution station (smaller)",
+  "days": [
+   "2020-11-23",
+   "2020-11-24"
+  ]
+ },
+ "rastanura-2021": {
+  "articles": 224424,
+  "coverage": 358,
+  "bg_importer": 32107,
+  "importer": 90,
+  "company": 19,
+  "volume": 204,
+  "time": 60,
+  "volume_and_time": 31,
+  "chain": 21,
+  "by_country": {
+   "JA": 11,
+   "KS": 3,
+   "CH": 72,
+   "IN": 42,
+   "TW": 2
+  },
+  "examples": [
+   "https://www.reuters.com/article/us-global-oil/brent-cracks-70-for-first-time-since-pandemic-began-after-saudi-facilities-attacked-idUSKBN2B001J",
+   "https://www.reuters.com/article/global-oil/brent-cracks-70-for-first-time-since-pandemic-began-after-saudi-facilities-attacked-idUSL1N2L600E",
+   "https://www.worldoil.com/news/2021/3/8/rebel-attack-on-world-s-largest-crude-terminal-sends-oil-prices-surging",
+   "https://www.msn.com/en-us/money/markets/oil-jumps-above-2471-after-key-saudi-crude-terminal-attacked/ar-BB1elhLr",
+   "https://www.metro.us/brent-cracks-70-for/"
+  ],
+  "files": 192,
+  "missing": 0,
+  "label": "Ras Tanura terminal (smaller)",
+  "days": [
+   "2021-03-07",
+   "2021-03-08"
+  ]
+ },
+ "jeddah-2022": {
+  "articles": 211984,
+  "coverage": 461,
+  "bg_importer": 26784,
+  "importer": 22,
+  "company": 62,
+  "volume": 88,
+  "time": 35,
+  "volume_and_time": 14,
+  "chain": 11,
+  "by_country": {
+   "JA": 5,
+   "KS": 0,
+   "CH": 19,
+   "IN": 7,
+   "TW": 0
+  },
+  "examples": [
+   "https://www.msn.com/en-in/money/topstories/oil-prices-up-rebound-after-aramcos-jeddah-storage-facility-attacked/ar-AAVup3s",
+   "https://www.businesstoday.in/industry/energy/story/oil-prices-up-rebound-after-aramcos-jeddah-storage-facility-attacked-327407-2022-03-25",
+   "https://www.msn.com/en-in/money/topstories/oil-prices-up-rebound-after-aramco-s-jeddah-storage-facility-attacked/ar-AAVup3s",
+   "https://oilprice.com/Energy/Energy-General/Pressure-Mounts-On-Russias-Oil-Industry.html",
+   "https://www.streetinsider.com/Commodities/Oil%20prices%20up,%20rebound%20after%20Aramco%20oil%20facility%20attacked/19822618.html"
+  ],
+  "files": 192,
+  "missing": 0,
+  "label": "Jeddah storage depot (smaller)",
+  "days": [
+   "2022-03-25",
+   "2022-03-26"
+  ]
+ },
+ "facility-2026-03": {
+  "articles": 143765,
+  "coverage": 1534,
+  "bg_importer": 22163,
+  "importer": 588,
+  "company": 29,
+  "volume": 638,
+  "time": 114,
+  "volume_and_time": 21,
+  "chain": 17,
+  "by_country": {
+   "JA": 23,
+   "KS": 19,
+   "CH": 93,
+   "IN": 532,
+   "TW": 2
+  },
+  "examples": [
+   "https://foreignpolicy.com/2026/03/06/iran-china-green-energy-oil-gas-hormuz-solar-electricity/",
+   "https://www.lex18.com/world-news/the-latest-russia-provided-iran-with-information-to-help-tehran-strike-us-military-ap-sources-say",
+   "https://www.thetimesnews.com/the-latest-russia-provided-iran-with-information-to-help-tehran-strike-us-military-ap-sources/article_3235a0b3-9884-5d74-9076-2dd398a64212.html",
+   "https://santamariatimes.com/news/national/the-latest-russia-provided-iran-with-information-to-help-tehran-strike-us-military-ap-sources/article_1564a763-59d8-5d2b-9a8c-bbe76aa02d4c.html",
+   "https://www.lewrockwell.com/2026/03/no_author/the-mosaic-of-death-by-a-thousand-cuts/"
+  ],
+  "files": 192,
+  "missing": 0,
+  "label": "H5's busiest facility day, 2026-03-07 (headline)",
+  "days": [
+   "2026-03-07",
+   "2026-03-08"
+  ]
+ }
+}
