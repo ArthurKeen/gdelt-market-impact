@@ -105,6 +105,12 @@ Earth (public domain), drawn in plain SVG with no map library or tile service.
 The evidence panel stays pinned while the answer scrolls, and the boundary
 between them can be dragged.
 
+How much of that context does the news itself carry? Across every article GDELT
+indexed about the Abqaiq attack, 8,885 of them, 74% give a volume of oil but only
+2% name an importing country, a volume and a timescale together, and Japan appears
+in 7%. Seven supply events, the method, and whether the articles can still be
+fetched for a text-retrieval comparison: [docs/rag-coverage-check.md](docs/rag-coverage-check.md).
+
 ![The Abqaiq day as a map: where the news was, the Hormuz and Bab el-Mandeb regions with that day's tanker counts, and the routes out of them](docs/img/article/map-abqaiq.png)
 (The commits that fixed each prediction before it ran are in the original working
 repository, which is not published with this copy; each write-up says so.)
@@ -170,10 +176,12 @@ scripts/    pulls · graph build · inferred edges · baselines · entity extrac
             exposure graph · portwatch_pull (chokepoint traffic) ·
             multiple_testing (the sweep) · exposure_hypotheses
             (pre-registered tests; --h5) · refresh_corpus · headline_figures ·
-            verify_provenance · db_admin / db_backup.sh · install_visualizer*
+            verify_provenance · rag_coverage_check / rag_link_rot (what the news
+            carries) · db_admin / db_backup.sh · install_visualizer*
 queries/    the tariff what-if in AQL, kept as an audit trail
 docs/       schema · market data · operations · entity extraction ·
-            exposure hypotheses and results · headline-figures register
+            exposure hypotheses and results · RAG coverage check ·
+            headline-figures register
 tests/      test_pure.py (no database) · test_graph.py (needs a loaded database)
 ```
 
